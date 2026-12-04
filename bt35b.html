@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đồng hồ đếm ngược 10 phút</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .timer-card {
+      width: 100%;
+      max-width: 440px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .timer-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: #e2e8f0;
+    }
+
+    .timer-subtitle {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 1.5rem;
+    }
+
+    .countdown-display {
+      font-size: clamp(3rem, 12vw, 4.5rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.06em;
+      padding: 1.1rem 1rem;
+      border-radius: 12px;
+      background-color: #0f172a;
+      border: 2px solid #38bdf8;
+      color: #38bdf8;
+      margin-bottom: 1.5rem;
+      transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+    }
+
+    /* Trạng thái cảnh báo khi thời gian còn dưới 1 phút (< 60 giây) */
+    .countdown-display.warning {
+      color: #fecaca;
+      border-color: #ef4444;
+      background-color: #450a0a;
+      animation: pulseUrgent 1s ease-in-out infinite;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.35);
+      }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+
+    .btn {
+      flex: 1 1 110px;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-start {
+      background-color: #22c55e;
+      color: #052e16;
+    }
+
+    .btn-pause {
+      background-color: #f59e0b;
+      color: #271602;
+    }
+
+    .btn-reset {
+      background-color: #475569;
+      color: #f8fafc;
+    }
+
+    /* Modal alert khi hết thời gian */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop[hidden] {
+display: none;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background-color: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-box h2 {
+      font-size: 1.25rem;
+      color: #fca5a5;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-box p {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-close-btn {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background-color: #38bdf8;
+      color: #082f49;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<style>
+  .top-back-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .back-menu-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background-color: #334155;
+    color: #f8fafc;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid #475569;
+    transition: background-color 0.2s ease;
+  }
+
+  .back-menu-link:hover {
+    background-color: #475569;
+  }
+</style>
+
+<div class="top-back-bar">
+  <a href="./menu.html" class="back-menu-link">← Quay lại menu</a>
+</div>
+  <main class="timer-card">
+    <h1 class="timer-title">Đồng hồ đếm ngược</h1>
+    <p class="timer-subtitle">Đếm ngược 10 phút (định dạng MM:SS)</p>
+
+    <div id="countdownDisplay" class="countdown-display" aria-live="polite">10:00</div>
+
+    <div class="controls">
+      <button type="button" id="startBtn" class="btn btn-start">Bắt đầu</button>
+      <button type="button" id="pauseBtn" class="btn btn-pause">Tạm dừng</button>
+      <button type="button" id="resetBtn" class="btn btn-reset">Đặt lại</button>
+    </div>
+  </main>
+
+  <div
+    id="timeUpModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+    hidden
+  >
+    <div class="modal-box">
+      <h2 id="modalTitle">Hết thời gian!</h2>
+      <p>Đồng hồ đếm ngược 10 phút đã kết thúc.</p>
+      <button type="button" id="closeModalBtn" class="modal-close-btn">Đã hiểu</button>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_SECONDS = 10 * 60; // 10 phút = 600 giây
+    let remainingSeconds = INITIAL_SECONDS;
+    let endTimestamp = null;
+    let intervalId = null;
+
+    const displayEl = document.getElementById("countdownDisplay");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const modalEl = document.getElementById("timeUpModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    function formatMMSS(totalSeconds) {
+      const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+      const minutes = Math.floor(safeSeconds / 60);
+      const seconds = safeSeconds % 60;
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function stopInterval() {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+
+    function openModal() {
+      modalEl.hidden = false;
+      closeModalBtn.focus();
+    }
+
+    function closeModal() {
+      modalEl.hidden = true;
+    }
+
+    function renderTimer() {
+      displayEl.textContent = formatMMSS(remainingSeconds);
+displayEl.classList.toggle("warning", remainingSeconds > 0 && remainingSeconds < 60);
+    }
+
+    function tick() {
+      if (endTimestamp === null) return;
+      const diffSeconds = Math.ceil((endTimestamp - Date.now()) / 1000);
+      remainingSeconds = Math.max(0, diffSeconds);
+      renderTimer();
+
+      if (remainingSeconds <= 0) {
+        stopInterval();
+        endTimestamp = null;
+        openModal();
+      }
+    }
+
+    function startTimer() {
+      if (intervalId !== null) return; // Tránh tạo nhiều interval trùng nhau
+      if (remainingSeconds <= 0) {
+        remainingSeconds = INITIAL_SECONDS;
+        renderTimer();
+      }
+      closeModal();
+      endTimestamp = Date.now() + remainingSeconds * 1000;
+      tick();
+      intervalId = setInterval(tick, 250);
+    }
+
+    function pauseTimer() {
+      if (intervalId === null) return;
+      if (endTimestamp !== null) {
+        remainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      }
+      stopInterval();
+      endTimestamp = null;
+      renderTimer();
+    }
+
+    function resetTimer() {
+      stopInterval();
+      endTimestamp = null;
+      remainingSeconds = INITIAL_SECONDS;
+      closeModal();
+      renderTimer();
+    }
+
+    startBtn.addEventListener("click", startTimer);
+    pauseBtn.addEventListener("click", pauseTimer);
+    resetBtn.addEventListener("click", resetTimer);
+    closeModalBtn.addEventListener("click", closeModal);
+
+    // Dọn dẹp interval khi rời trang để tránh rò rỉ tài nguyên
+    window.addEventListener("pagehide", stopInterval);
+
+    renderTimer();
+  </script>
+</body>
+</html>

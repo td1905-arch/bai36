@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Lật Thẻ Tìm Cặp Giống Nhau</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 520px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .game-header {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .game-header h1 {
+      font-size: 1.4rem;
+      color: #38bdf8;
+      margin-bottom: 0.3rem;
+    }
+
+    .game-header p {
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-box {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .stat-box span {
+      color: #38bdf8;
+      font-size: 1.1rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .restart-btn {
+      padding: 0.55rem 0.9rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      background-color: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .restart-btn:hover {
+      background-color: #1d4ed8;
+    }
+
+    .restart-btn:active {
+      transform: scale(0.97);
+    }
+
+    .reveal-btn {
+      background-color: #475569;
+    }
+
+    .reveal-btn:hover {
+      background-color: #64748b;
+    }
+
+    /* Lưới 4x4 = 16 ô (8 cặp thẻ) */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      perspective: 1000px;
+    }
+
+    .card {
+      aspect-ratio: 1 / 1;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform: translateZ(0);
+    }
+
+    /* Mặt úp của thẻ */
+    .card-front {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 700;
+      border: 2px solid #3b82f6;
+    }
+
+    .card:hover:not(.flipped):not(.matched) .card-front {
+      border-color: #93c5fd;
+      filter: brightness(1.08);
+    }
+/* Mặt ngửa chứa biểu tượng */
+    .card-back {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-size: clamp(1.75rem, 6vw, 2.35rem);
+      transform: rotateY(180deg) translateZ(1px);
+      border: 2px solid #cbd5e1;
+    }
+
+    .card.matched .card-back {
+      background-color: #dcfce7;
+      border-color: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+    }
+
+    /* Bảng chúc mừng chiến thắng */
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .win-modal[hidden] {
+      display: none;
+    }
+
+    .win-box {
+      width: 100%;
+      max-width: 380px;
+      background-color: #1e293b;
+      border: 1px solid #38bdf8;
+      border-radius: 16px;
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .win-box h2 {
+      font-size: 1.4rem;
+      color: #4ade80;
+      margin-bottom: 0.6rem;
+    }
+
+    .win-box p {
+      font-size: 1rem;
+      color: #e2e8f0;
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .win-box strong {
+      color: #38bdf8;
+      font-size: 1.15rem;
+    }
+
+    @media (max-width: 420px) {
+      .game-container {
+        padding: 1rem;
+      }
+
+      .card-grid {
+        gap: 0.55rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<style>
+  .top-back-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .back-menu-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background-color: #334155;
+    color: #f8fafc;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid #475569;
+    transition: background-color 0.2s ease;
+  }
+
+  .back-menu-link:hover {
+    background-color: #475569;
+  }
+</style>
+
+<div class="top-back-bar">
+  <a href="./menu.html" class="back-menu-link">← Quay lại menu</a>
+</div>
+  <main class="game-container">
+    <header class="game-header">
+      <h1>Game Lật Thẻ Trí Nhớ</h1>
+      <p>Tìm đủ 8 cặp hình giống nhau với số lượt lật ít nhất</p>
+    </header>
+
+    <section class="stats-bar" aria-label="Thông tin lượt chơi">
+      <div class="stat-box">Số lượt lật: <span id="flipCount">0</span></div>
+      <div class="stat-box">Đã khớp: <span id="matchedCount">0</span>/8</div>
+      <div class="btn-group">
+        <button type="button" id="revealBtn" class="restart-btn reveal-btn">Hiện tất cả</button>
+        <button type="button" id="restartBtn" class="restart-btn">Chơi lại</button>
+      </div>
+    </section>
+
+    <section id="cardGrid" class="card-grid" aria-label="Lưới thẻ bài"></section>
+  </main>
+
+  <div
+    id="winModal"
+    class="win-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="winTitle"
+    hidden
+  >
+    <div class="win-box">
+      <h2 id="winTitle">Chúc mừng chiến thắng!</h2>
+      <p>Bạn đã mở toàn bộ 8 cặp thẻ sau <strong id="finalFlips">0</strong> lượt lật.</p>
+      <button type="button" id="playAgainBtn" class="restart-btn">Chơi lại</button>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = ["🍎", "🍌", "🍇", "🍉", "🍓", "🍒", "🍍", "🥝"];
+    const TOTAL_PAIRS = ICONS.length;
+
+    const cardGrid = document.getElementById("cardGrid");
+    const flipCountEl = document.getElementById("flipCount");
+const matchedCountEl = document.getElementById("matchedCount");
+    const revealBtn = document.getElementById("revealBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const winModal = document.getElementById("winModal");
+    const finalFlipsEl = document.getElementById("finalFlips");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    let flippedCards = [];
+    let flipCount = 0;
+    let matchedPairs = 0;
+    let isBoardLocked = false;
+    let flipBackTimer = null;
+
+    function shuffleArray(array) {
+      const cloned = [...array];
+      for (let i = cloned.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cloned[i], cloned[j]] = [cloned[j], cloned[i]];
+      }
+      return cloned;
+    }
+
+    function updateStats() {
+      flipCountEl.textContent = String(flipCount);
+      matchedCountEl.textContent = String(matchedPairs);
+    }
+
+    function createCardElement(icon, index) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.dataset.icon = icon;
+      card.setAttribute("aria-label", `Thẻ số ${index + 1}`);
+
+      const inner = document.createElement("div");
+      inner.className = "card-inner";
+
+      const front = document.createElement("div");
+      front.className = "card-face card-front";
+      front.textContent = "?";
+
+      const back = document.createElement("div");
+      back.className = "card-face card-back";
+      back.textContent = icon;
+
+      inner.append(front, back);
+      card.appendChild(inner);
+
+      card.addEventListener("click", () => handleCardClick(card));
+      return card;
+    }
+
+    function handleCardClick(card) {
+      if (
+        isBoardLocked ||
+        card.classList.contains("flipped") ||
+        card.classList.contains("matched")
+      ) {
+        return;
+      }
+
+      card.classList.add("flipped");
+      flippedCards.push(card);
+
+      if (flippedCards.length < 2) {
+        return;
+      }
+
+      flipCount += 1;
+      updateStats();
+
+      const [firstCard, secondCard] = flippedCards;
+      const isMatch = firstCard.dataset.icon === secondCard.dataset.icon;
+
+      if (isMatch) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        flippedCards = [];
+        matchedPairs += 1;
+        updateStats();
+
+        if (matchedPairs === TOTAL_PAIRS) {
+          setTimeout(() => {
+            finalFlipsEl.textContent = String(flipCount);
+            winModal.hidden = false;
+            playAgainBtn.focus();
+          }, 400);
+        }
+      } else {
+        isBoardLocked = true;
+        flipBackTimer = setTimeout(() => {
+          firstCard.classList.remove("flipped");
+          secondCard.classList.remove("flipped");
+          flippedCards = [];
+          isBoardLocked = false;
+          flipBackTimer = null;
+        }, 1000);
+      }
+    }
+
+    function revealAllCards() {
+      if (flipBackTimer !== null) {
+clearTimeout(flipBackTimer);
+        flipBackTimer = null;
+      }
+      isBoardLocked = true;
+      flippedCards = [];
+      document.querySelectorAll(".card").forEach((card) => {
+        card.classList.add("flipped");
+      });
+    }
+
+    function initGame() {
+      if (flipBackTimer !== null) {
+        clearTimeout(flipBackTimer);
+        flipBackTimer = null;
+      }
+
+      flippedCards = [];
+      flipCount = 0;
+      matchedPairs = 0;
+      isBoardLocked = false;
+      winModal.hidden = true;
+      updateStats();
+
+      const doubledIcons = [...ICONS, ...ICONS];
+      const shuffledIcons = shuffleArray(doubledIcons);
+
+      const fragment = document.createDocumentFragment();
+      shuffledIcons.forEach((icon, index) => {
+        fragment.appendChild(createCardElement(icon, index));
+      });
+
+      cardGrid.replaceChildren(fragment);
+    }
+
+    revealBtn.addEventListener("click", revealAllCards);
+    restartBtn.addEventListener("click", initGame);
+    playAgainBtn.addEventListener("click", initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
